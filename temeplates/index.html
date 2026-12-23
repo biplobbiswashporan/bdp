@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BD Photo Studio | Passport Photo Maker</title>
+<style>
+:root{--ink:#14213d;--muted:#667085;--blue:#2457d6;--line:#e5eaf2;--bg:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
+header{padding:22px max(20px,calc((100% - 1080px)/2));background:#fff;border-bottom:1px solid var(--line);font-weight:800;font-size:20px}
+header span{color:var(--blue)}main{max-width:1080px;margin:42px auto;padding:0 20px}.hero{text-align:center;margin-bottom:28px}.hero h1{font-size:clamp(30px,5vw,46px);margin:0 0 10px}.hero p{color:var(--muted);margin:0}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 12px 35px #1d355710;display:grid;grid-template-columns:1.1fr .9fr;gap:28px}
+.drop{border:2px dashed #b9c8e6;border-radius:16px;padding:28px;text-align:center;background:#f9fbff;min-height:260px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
+.drop strong{font-size:18px}.drop small,.hint{color:var(--muted)}input[type=file]{max-width:100%}.controls{display:grid;gap:16px;margin-top:20px}label{font-weight:700;font-size:14px;display:grid;gap:8px}select{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:white;font-size:15px;color:var(--ink)}button{border:0;background:var(--blue);color:white;padding:15px 18px;border-radius:11px;font-weight:800;font-size:15px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.preview{border:1px solid var(--line);border-radius:16px;background:#fafbfd;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;text-align:center}.preview img{max-width:100%;max-height:330px;object-fit:contain;box-shadow:0 5px 18px #0002}.placeholder{color:var(--muted);line-height:1.6}.download{display:none;margin-top:16px;text-decoration:none;background:#13834b;color:white;padding:13px 18px;border-radius:10px;font-weight:800}.notice{margin:20px 0 0;padding:15px 17px;border-radius:12px;background:#fff8e8;color:#6b4c0b;font-size:13px;line-height:1.55}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}.step{background:white;border:1px solid var(--line);border-radius:14px;padding:16px}.step b{display:block;margin-bottom:6px}.step p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
+@media(max-width:760px){.panel{grid-template-columns:1fr;padding:16px}.steps{grid-template-columns:1fr}main{margin-top:25px}}
+</style></head>
+<body>
+<header>BD <span>Photo Studio</span></header>
+<main>
+<section class="hero"><h1>Passport-size photo, made simple.</h1><p>Upload a photo. Remove the background. Crop and download.</p></section>
+<section class="panel">
+<div>
+ <div class="drop"><div style="font-size:38px">⬆</div><strong>Choose your photo</strong><small>JPG, PNG or WEBP · up to 12 MB</small><input id="file" type="file" accept="image/jpeg,image/png,image/webp"></div>
+ <div class="controls">
+  <label>Photo format<select id="preset"><option value="35x45">35 × 45 mm · General passport / visa photo</option><option value="45x55">45 × 55 mm · Alternative print format</option><option value="25x30">25 × 30 mm · Small photo format</option><option value="3r">3R · 3.5 × 5 inch print</option></select></label>
+  <label>Background colour<select id="background"><option value="white">White</option><option value="lightgrey">Light grey</option><option value="blue">Blue</option></select></label>
+  <button id="make">Create my photo</button><div class="hint" id="status" aria-live="polite">Your photo is processed on the server and is not saved by this demo app.</div>
+ </div>
+</div>
+<div class="preview"><div id="empty" class="placeholder">Your finished photo will appear here.<br>Review it before downloading.</div><img id="result" alt="Generated passport-size photo" hidden><a id="download" class="download" download="passport-photo.jpg">Download JPG</a></div>
+</section>
+<div class="notice"><b>Important Bangladesh notice:</b> Bangladesh e-passport applicants generally have their photograph captured during biometric enrolment at the passport office. This tool creates standard print-size photos for forms, visas and other uses; it does not certify acceptance for an e-passport application. Requirements can differ by authority and applicant category. Check the current official instructions before use.</div>
+<section class="steps"><div class="step"><b>1. Upload</b><p>Choose a clear, front-facing photo with good lighting.</p></div><div class="step"><b>2. Process</b><p>AI background removal and automatic face-based framing run on the uploaded image.</p></div><div class="step"><b>3. Download</b><p>Inspect the result and save the high-quality JPG.</p></div></section>
+</main><footer>BD Photo Studio · Keep your original photo unchanged. Always verify the receiving authority's specifications.</footer>
+<script>
+const fileInput=document.getElementById('file'),makeBtn=document.getElementById('make'),statusEl=document.getElementById('status'),img=document.getElementById('result'),empty=document.getElementById('empty'),download=document.getElementById('download');let currentUrl=null;
+makeBtn.addEventListener('click',async()=>{if(!fileInput.files.length){statusEl.textContent='Please choose an image first.';return;}const data=new FormData();data.append('file',fileInput.files[0]);data.append('preset',document.getElementById('preset').value);data.append('background',document.getElementById('background').value);makeBtn.disabled=true;makeBtn.textContent='Processing…';statusEl.textContent='Removing background and preparing your photo. This may take a little time on the first run.';download.style.display='none';try{const response=await fetch('/api/process',{method:'POST',body:data});if(!response.ok){const err=await response.json().catch(()=>({detail:'Processing failed'}));throw new Error(err.detail||'Processing failed');}const blob=await response.blob();if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(blob);img.src=currentUrl;img.hidden=false;empty.hidden=true;download.href=currentUrl;download.style.display='inline-block';statusEl.textContent='Done. Please check face position, hair edges and background before use.';}catch(e){statusEl.textContent=e.message;}finally{makeBtn.disabled=false;makeBtn.textContent='Create my photo';}});
+</script></body></html>
