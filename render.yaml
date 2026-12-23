@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: bd-passport-photo-maker
+    runtime: docker
+    plan: starter
+    healthCheckPath: /
